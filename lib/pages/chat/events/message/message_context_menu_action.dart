@@ -20,6 +20,7 @@ enum MessageContextMenuAction {
   /// Select mode with every image of an album.
   selectAll,
   pin,
+  seenBy,
   saveToDownload,
   saveToGallery,
   trySendAgain;
@@ -52,6 +53,9 @@ enum MessageContextMenuAction {
         break;
       case MessageContextMenuAction.pin:
         Navigator.of(context).pop('pin');
+        break;
+      case MessageContextMenuAction.seenBy:
+        Navigator.of(context).pop('seenBy');
         break;
       case MessageContextMenuAction.saveToDownload:
         Navigator.of(context).pop('saveToDownload');
@@ -94,6 +98,8 @@ enum MessageContextMenuAction {
         return L10n.of(context)!.selectAllImages;
       case MessageContextMenuAction.pin:
         return event.isPinned ? L10n.of(context)!.unpin : L10n.of(context)!.pin;
+      case MessageContextMenuAction.seenBy:
+        return L10n.of(context)!.seenBy;
       case MessageContextMenuAction.saveToDownload:
         return L10n.of(context)!.saveToDownloads;
       case MessageContextMenuAction.saveToGallery:
@@ -136,6 +142,8 @@ enum MessageContextMenuAction {
         return Icons.library_add_check_outlined;
       case MessageContextMenuAction.pin:
         return event.isPinned ? null : Icons.push_pin_outlined;
+      case MessageContextMenuAction.seenBy:
+        return Icons.done_all;
       case MessageContextMenuAction.saveToDownload:
         return Icons.download_outlined;
       case MessageContextMenuAction.saveToGallery:
@@ -162,6 +170,7 @@ enum MessageContextMenuAction {
       case MessageContextMenuAction.forward:
       case MessageContextMenuAction.edit:
       case MessageContextMenuAction.editHistory:
+      case MessageContextMenuAction.seenBy:
       case MessageContextMenuAction.copy:
       case MessageContextMenuAction.copyLink:
       case MessageContextMenuAction.report:
