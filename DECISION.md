@@ -775,4 +775,9 @@ or the thin field at the top of the list, which scrolls away and leaves the
 button in the bar (`ChatListSearchStyle.collapsing`, D37). A wide screen keeps
 its header search and is not asked.
 
+Message text size is an option of Settings › Personalization on every screen:
+Small, Medium (the default) or Large, 0.9, 1 and 1.15 times the text of the
+messages, on top of the system text size. Only the messages scale; the rest of
+the app keeps the system size. It is kept on the device and not asked at launch.
+
 Out of scope: dark mode (a later step, id `theme` kept).

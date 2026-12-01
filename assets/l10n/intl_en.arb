@@ -3965,6 +3965,26 @@
     "type": "text",
     "placeholders": {}
   },
+  "personalizeTextSizeQuestion": "How large should messages be?",
+  "@personalizeTextSizeQuestion": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "textSizeSmall": "Small",
+  "@textSizeSmall": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "textSizeMedium": "Medium",
+  "@textSizeMedium": {
+    "type": "text",
+    "placeholders": {}
+  },
+  "textSizeLarge": "Large",
+  "@textSizeLarge": {
+    "type": "text",
+    "placeholders": {}
+  },
   "roomSectionSpaces": "Spaces",
   "@roomSectionSpaces": {
     "type": "text",

@@ -18,6 +18,7 @@ import 'package:twake_chat/pages/chat/chat_event_list.dart';
 import 'package:twake_chat/pages/chat/chat_loading_view.dart';
 import 'package:twake_chat/pages/chat/chat_view_body_style.dart';
 import 'package:twake_chat/pages/chat/chat_view_style.dart';
+import 'package:twake_chat/pages/chat/chosen_text_size.dart';
 import 'package:twake_chat/pages/chat/disabled_chat_input_row.dart';
 import 'package:twake_chat/pages/chat/events/edit_display.dart';
 import 'package:twake_chat/pages/chat/events/message_content_mixin.dart';
@@ -111,8 +112,10 @@ class ChatViewBody extends StatelessWidget with MessageContentMixin {
                                     opacity: controller.isOpeningOnUnread
                                         ? 0
                                         : 1,
-                                    child: ChatEventList(
-                                      controller: controller,
+                                    child: ChosenTextSize(
+                                      child: ChatEventList(
+                                        controller: controller,
+                                      ),
                                     ),
                                   ),
                                 if (isLoading ||
