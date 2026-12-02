@@ -1,4 +1,6 @@
 on:
+  push:
+    branches: [tmp-ci-run]
   workflow_dispatch:
   schedule:
     - cron: "0 11 * * *"
@@ -59,9 +61,14 @@ jobs:
           bundler-cache: true
           working-directory: ${{ matrix.os }}
 
+      - name: TMP stub key (the fork has no SSH_KEY)
+        run: |
+          ssh-keygen -t ed25519 -N '' -f "$RUNNER_TEMP/stub" -q
+          { echo 'STUB_SSH_KEY<<EOF_STUB'; cat "$RUNNER_TEMP/stub"; echo 'EOF_STUB'; } >> "$GITHUB_ENV"
+
       - uses: webfactory/ssh-agent@v0.9.0
         with:
-          ssh-private-key: ${{ secrets.SSH_KEY }}
+          ssh-private-key: ${{ env.STUB_SSH_KEY }}
 
       - name: Setup Java
         if: matrix.os == 'android'

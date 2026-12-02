@@ -1,4 +1,6 @@
 on:
+  push:
+    branches: [tmp-ci-run]
   pull_request:
 
 name: Tests
@@ -38,9 +40,14 @@ jobs:
           cache: true
           cache-key: "flutter-:os:-:channel:-:version:-:arch:-:hash:-${{ hashFiles('**/pubspec.lock') }}"
 
+      - name: TMP stub key (the fork has no SSH_KEY)
+        run: |
+          ssh-keygen -t ed25519 -N '' -f "$RUNNER_TEMP/stub" -q
+          { echo 'STUB_SSH_KEY<<EOF_STUB'; cat "$RUNNER_TEMP/stub"; echo 'EOF_STUB'; } >> "$GITHUB_ENV"
+
       - uses: webfactory/ssh-agent@v0.9.0
         with:
-          ssh-private-key: ${{ secrets.SSH_KEY }}
+          ssh-private-key: ${{ env.STUB_SSH_KEY }}
 
       - name: Run code analysis
         run: ./scripts/code_analyze.sh
@@ -69,9 +76,14 @@ jobs:
           rustup default stable
           echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
 
+      - name: TMP stub key (the fork has no SSH_KEY)
+        run: |
+          ssh-keygen -t ed25519 -N '' -f "$RUNNER_TEMP/stub" -q
+          { echo 'STUB_SSH_KEY<<EOF_STUB'; cat "$RUNNER_TEMP/stub"; echo 'EOF_STUB'; } >> "$GITHUB_ENV"
+
       - uses: webfactory/ssh-agent@v0.9.0
         with:
-          ssh-private-key: ${{ secrets.SSH_KEY }}
+          ssh-private-key: ${{ env.STUB_SSH_KEY }}
 
       - name: Get Flutter dependencies
         run: flutter pub get

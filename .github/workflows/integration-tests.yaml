@@ -1,825 +1,591 @@
-on:
-  workflow_dispatch:
-    inputs:
-      patrol_test_target:
-        description: "Path to a Patrol integration test Dart file for a single-target run. Leave empty (default) to run the nightly shard suite."
-        required: false
-        default: ""
-      run_perf:
-        description: "Also run the performance jobs (build + physical median). Off by default so a functional dispatch only runs the integration tests."
-        required: false
-        default: "false"
-      publish_perf_history:
-        description: "Publish this performance run to Pages. Main uses the canonical history; feat/ftl-performance-pages uses an isolated preview."
-        required: false
-        type: boolean
-        default: false
-  schedule:
-    - cron: "0 0 * * *"
-
 name: Integration Tests
-
+'on':
+  push:
+    branches:
+    - tmp-ci-run
 env:
-  FLUTTER_VERSION: "3.47.8"
+  FLUTTER_VERSION: 3.47.8
   JAVA_VERSION: 17
-  ANDROID_SDK_ROOT: "/usr/local/lib/android/sdk"
-  # FTL_RESULTS_BUCKET cannot be defined here: secrets are not accessible in the
-  # workflow-level env block. It is defined at job level in each job that needs it.
-
+  ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 jobs:
-  # ────────────────────────────────────────────────────────────────────────────
-  # Job 1a – Single-target functional run on a GitHub-hosted x86_64 emulator.
-  # Every FTL virtual Android phone/tablet is ARM and FTL has recurring
-  # "execution delay on ARM based virtual devices" incidents; GitHub Linux
-  # runners have KVM, so a local x86_64 AVD is faster, cheaper and more stable.
-  # Functional only: x86_64 is not representative of real (ARM) devices, so
-  # performance stays on physical hardware (job 3).
-  # ────────────────────────────────────────────────────────────────────────────
   integration_test:
-    name: "Integration Test (x86_64 emulator) — ${{ inputs.patrol_test_target }}"
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.patrol_test_target != '' }}
+    name: "Integration Test (x86_64 emulator) \u2014 ${{ inputs.patrol_test_target }}"
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 15
     permissions:
       contents: read
-
     defaults:
       run:
         shell: bash
-
     steps:
-      - uses: actions/checkout@v4.4.0
-        with:
-          persist-credentials: false
+    - name: TMP probe
+      run: echo "job setup resolved the actions of this workflow"
+    - if: false
+      uses: actions/checkout@v4.4.0
+      with:
+        persist-credentials: false
+    - if: false
+      name: Free up disk space
+      run: 'echo "Disk space before cleanup:"
 
-      # Patrol builds a universal APK and compiles the Rust FFI targets. The
-      # standard runner only has ~14 GB, so remove toolchains this job never
-      # uses before restoring Flutter and Gradle dependencies.
-      - name: Free up disk space
-        run: |
-          echo "Disk space before cleanup:"
-          df -h
-          sudo rm -rf /usr/share/dotnet
-          sudo rm -rf /opt/ghc
-          sudo rm -rf /opt/hostedtoolcache/CodeQL
-          sudo rm -rf "$AGENT_TOOLSDIRECTORY"
-          sudo docker image prune --all --force
-          sudo apt-get clean
-          echo "Disk space after cleanup:"
-          df -h
+        df -h
 
-      - name: Set up Java
-        uses: actions/setup-java@v4.9.1
-        with:
-          java-version: ${{ env.JAVA_VERSION }}
-          distribution: "temurin"
+        sudo rm -rf /usr/share/dotnet
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2.23.0
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: "stable"
-          cache: true
+        sudo rm -rf /opt/ghc
 
-      - name: Add Android SDK tools to PATH
-        run: echo "${{ env.ANDROID_SDK_ROOT }}/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+        sudo rm -rf /opt/hostedtoolcache/CodeQL
 
-      - name: Accept Android SDK licenses
-        run: |
-          yes | sdkmanager --licenses || echo "Warning: License acceptance failed"
+        sudo rm -rf "$AGENT_TOOLSDIRECTORY"
 
-      - name: Cache Gradle dependencies
-        uses: actions/cache@v4.3.0
-        with:
-          path: |
-            ~/.gradle/caches/modules-2
-            ~/.gradle/wrapper/dists
-            !~/.gradle/caches/modules-2/*.lock
-          key: gradle-debug-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('android/**/*.gradle', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
-          restore-keys: gradle-debug-${{ runner.os }}-${{ runner.arch }}-
+        sudo docker image prune --all --force
 
-      # Not on the runner image: Gradle installs them during the build.
-      - name: Cache Android SDK packages installed by Gradle
-        uses: actions/cache@v4.3.0
-        with:
-          path: |
-            ${{ env.ANDROID_SDK_ROOT }}/platforms/android-31
-            ${{ env.ANDROID_SDK_ROOT }}/platforms/android-33
-            ${{ env.ANDROID_SDK_ROOT }}/cmake/3.22.1
-          key: android-sdk-${{ runner.os }}-${{ runner.arch }}-platforms-31-33-cmake-3.22.1
+        sudo apt-get clean
 
-      - name: Setup Rust
-        # rustup is preinstalled on the GitHub runner images, no installer script to fetch.
-        run: |
-          rustup toolchain install stable --profile minimal --no-self-update
-          rustup default stable
-          echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
+        echo "Disk space after cleanup:"
 
-      - name: Install Rust targets for Android
-        run: |
-          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+        df -h
 
-      - uses: webfactory/ssh-agent@v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.SSH_KEY }}
+        '
+    - if: false
+      name: Set up Java
+      uses: actions/setup-java@v4.9.1
+      with:
+        java-version: ${{ env.JAVA_VERSION }}
+        distribution: temurin
+    - if: false
+      name: Set up Flutter
+      uses: subosito/flutter-action@v2.23.0
+      with:
+        flutter-version: ${{ env.FLUTTER_VERSION }}
+        channel: stable
+        cache: true
+    - if: false
+      name: Add Android SDK tools to PATH
+      run: echo "${{ env.ANDROID_SDK_ROOT }}/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+    - if: false
+      name: Accept Android SDK licenses
+      run: 'yes | sdkmanager --licenses || echo "Warning: License acceptance failed"
 
-      - name: Setup project
-        run: |
-          flutter pub get
-          flutter pub run build_runner build --delete-conflicting-outputs
-          dart pub global activate patrol_cli 4.7.0
+        '
+    - if: false
+      name: Cache Gradle dependencies
+      uses: actions/cache@v4.3.0
+      with:
+        path: '~/.gradle/caches/modules-2
 
-      - name: Start Synapse (Docker)
-        run: ./scripts/integration-server-synapse.sh
+          ~/.gradle/wrapper/dists
 
-      - name: Provision fixtures for the emulator
-        run: |
-          SYNAPSE_URL=http://127.0.0.1 SYNAPSE_SERVER_NAME=localhost \
-            ./scripts/integration-test-provision-synapse.sh > .env.local
-          # The emulator reaches the runner's loopback through the 10.0.2.2
-          # alias, so rewrite the connection URLs while keeping the Matrix
-          # server name (user IDs stay @user:localhost).
-          sed -E 's#^(MATRIX_URL|SERVER_URL)=http://(127\.0\.0\.1|localhost)#\1=http://10.0.2.2#' \
-            .env.local > .env.cicd
-          # The provision script emits TEST_USERNAME/TEST_PASSWORD (to dodge
-          # zsh's read-only USERNAME); the suite reads USERNAME/PASSWORD.
-          sed -i -E 's/^TEST_USERNAME=/USERNAME=/; s/^TEST_PASSWORD=/PASSWORD=/' .env.cicd
-          # Defines the suite reads that the provision script does not emit.
-          # Fail loudly if provisioning did not emit MemberMatrixID: an empty
-          # value would otherwise make CreateDmWithExistingUserScenario search
-          # for an empty account and fail with a confusing assertion.
-          member_matrix_id=$(grep '^MemberMatrixID=' .env.cicd | cut -d= -f2-)
-          if [[ -z "$member_matrix_id" ]]; then
-            echo "::error::MemberMatrixID is missing from .env.cicd (fixture provisioning failed)"
-            exit 1
-          fi
-          echo "User2MaxtrixAddress=$member_matrix_id" >> .env.cicd
-          echo "GroupTest=$(grep '^SearchByTitle=' .env.cicd | cut -d= -f2-)" >> .env.cicd
-          echo "TestUserServer=localhost" >> .env.cicd
-          echo "TestNonExistentUserServer=nonexistent.invalid" >> .env.cicd
-          # Tests needing the staging TOM backend or real hardware are
-          # reported as skipped against this local harness (see TestBase.runPatrolTest).
-          echo "LOCAL_HARNESS=true" >> .env.cicd
-          cut -d= -f1 .env.cicd
+          !~/.gradle/caches/modules-2/*.lock
 
-      - name: Start the capabilities-disabled Synapse
-        # Only one test needs it, and that test fails on the missing defines.
-        continue-on-error: true
-        run: ./scripts/ci/capabilities-disabled-synapse.sh start .env.cicd
+          '
+        key: gradle-debug-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('android/**/*.gradle', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
+        restore-keys: gradle-debug-${{ runner.os }}-${{ runner.arch }}-
+    - if: false
+      name: Cache Android SDK packages installed by Gradle
+      uses: actions/cache@v4.3.0
+      with:
+        path: '${{ env.ANDROID_SDK_ROOT }}/platforms/android-31
 
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
+          ${{ env.ANDROID_SDK_ROOT }}/platforms/android-33
 
-      - name: Run Patrol on x86_64 emulator
-        uses: reactivecircus/android-emulator-runner@v2.38.0
-        env:
-          # Pass the dispatch input through the environment instead of
-          # interpolating it into the shell script: `${{ }}` substitution is
-          # raw text, so an input containing `$(...)` or backticks would be
-          # evaluated by the shell even inside double quotes.
-          PATROL_TEST_TARGET: ${{ inputs.patrol_test_target }}
-        with:
-          # The API 34 image kills the next test process 1 s after `pm clear`; Android 15 fixed it.
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -memory 4096 -no-snapshot
-          script: |
-            bash scripts/ci/run-patrol-emulator.sh "$PATROL_TEST_TARGET"
+          ${{ env.ANDROID_SDK_ROOT }}/cmake/3.22.1
 
-      - name: Upload Patrol diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v4.6.2
-        with:
-          name: patrol-diagnostics-${{ github.run_attempt }}
-          path: patrol-diagnostics/
-          if-no-files-found: ignore
-          retention-days: 7
+          '
+        key: android-sdk-${{ runner.os }}-${{ runner.arch }}-platforms-31-33-cmake-3.22.1
+    - name: Setup Rust
+      run: 'rustup toolchain install stable --profile minimal --no-self-update
 
-      - name: Tear down Synapse
-        if: always()
-        run: docker rm -f synapse || true
+        rustup default stable
 
-      - name: Tear down the capabilities-disabled Synapse
-        if: always()
-        run: ./scripts/ci/capabilities-disabled-synapse.sh stop
+        echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
 
-  # ────────────────────────────────────────────────────────────────────────────
-  # Job 1b – Nightly functional suite, one shard per parallel x86_64 emulator.
-  # Each shard builds its own APK and runs its files in a single Patrol
-  # invocation. Jobs are independent: no fail-fast masking, no FTL queue and no
-  # ARM incidents. Keep the shard target lists in sync with the historical FTL
-  # shards.
-  # ────────────────────────────────────────────────────────────────────────────
+        '
+    - name: Install Rust targets for Android
+      run: 'rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+
+        '
+    - if: false
+      uses: webfactory/ssh-agent@v0.9.0
+      with:
+        ssh-private-key: ${{ secrets.SSH_KEY }}
+    - if: false
+      name: Setup project
+      run: 'flutter pub get
+
+        flutter pub run build_runner build --delete-conflicting-outputs
+
+        dart pub global activate patrol_cli 4.7.0
+
+        '
+    - if: false
+      name: Start Synapse (Docker)
+      run: ./scripts/integration-server-synapse.sh
+    - if: false
+      name: Provision fixtures for the emulator
+      run: "SYNAPSE_URL=http://127.0.0.1 SYNAPSE_SERVER_NAME=localhost \\\n  ./scripts/integration-test-provision-synapse.sh > .env.local\n# The emulator reaches the runner's loopback through the 10.0.2.2\n# alias, so rewrite the connection URLs while keeping the Matrix\n# server name (user IDs stay @user:localhost).\nsed -E 's#^(MATRIX_URL|SERVER_URL)=http://(127\\.0\\.0\\.1|localhost)#\\1=http://10.0.2.2#' \\\n  .env.local > .env.cicd\n# The provision script emits TEST_USERNAME/TEST_PASSWORD (to dodge\n# zsh's read-only USERNAME); the suite reads USERNAME/PASSWORD.\nsed -i -E 's/^TEST_USERNAME=/USERNAME=/; s/^TEST_PASSWORD=/PASSWORD=/' .env.cicd\n# Defines the suite reads that the provision script does not emit.\n# Fail loudly if provisioning did not emit MemberMatrixID: an empty\n# value would otherwise make CreateDmWithExistingUserScenario search\n# for an empty account and fail with a confusing assertion.\nmember_matrix_id=$(grep '^MemberMatrixID=' .env.cicd | cut -d= -f2-)\nif [[ -z\
+        \ \"$member_matrix_id\" ]]; then\n  echo \"::error::MemberMatrixID is missing from .env.cicd (fixture provisioning failed)\"\n  exit 1\nfi\necho \"User2MaxtrixAddress=$member_matrix_id\" >> .env.cicd\necho \"GroupTest=$(grep '^SearchByTitle=' .env.cicd | cut -d= -f2-)\" >> .env.cicd\necho \"TestUserServer=localhost\" >> .env.cicd\necho \"TestNonExistentUserServer=nonexistent.invalid\" >> .env.cicd\n# Tests needing the staging TOM backend or real hardware are\n# reported as skipped against this local harness (see TestBase.runPatrolTest).\necho \"LOCAL_HARNESS=true\" >> .env.cicd\ncut -d= -f1 .env.cicd\n"
+    - if: false
+      name: Start the capabilities-disabled Synapse
+      continue-on-error: true
+      run: ./scripts/ci/capabilities-disabled-synapse.sh start .env.cicd
+    - if: false
+      name: Enable KVM
+      run: 'echo ''KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"'' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+
+        sudo udevadm control --reload-rules
+
+        sudo udevadm trigger --name-match=kvm
+
+        '
+    - if: false
+      name: Run Patrol on x86_64 emulator
+      uses: reactivecircus/android-emulator-runner@v2.38.0
+      env:
+        PATROL_TEST_TARGET: ${{ inputs.patrol_test_target }}
+      with:
+        api-level: 35
+        target: google_apis
+        arch: x86_64
+        profile: pixel_6
+        disable-animations: true
+        emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -memory 4096 -no-snapshot
+        script: 'bash scripts/ci/run-patrol-emulator.sh "$PATROL_TEST_TARGET"
+
+          '
+    - if: false
+      name: Upload Patrol diagnostics
+      uses: actions/upload-artifact@v4.6.2
+      with:
+        name: patrol-diagnostics-${{ github.run_attempt }}
+        path: patrol-diagnostics/
+        if-no-files-found: ignore
+        retention-days: 7
+    - if: false
+      name: Tear down Synapse
+      run: docker rm -f synapse || true
+    - if: false
+      name: Tear down the capabilities-disabled Synapse
+      run: ./scripts/ci/capabilities-disabled-synapse.sh stop
   integration_shards:
-    name: "Integration Test (${{ matrix.shard }})"
-    if: ${{ github.event_name == 'schedule' || inputs.patrol_test_target == '' }}
+    name: Integration Test (${{ matrix.shard }})
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 15
     permissions:
       contents: read
-
     defaults:
       run:
         shell: bash
-
     strategy:
-      # One failing shard must not hide the others.
       fail-fast: false
       max-parallel: 5
       matrix:
         include:
-          # 10 test cases (chat_group_test 7, room_members_mobile_test 3)
-          - shard: shard_1_chat_group
-            targets: >-
-              integration_test/tests/chat/chat_group_test.dart
-              integration_test/tests/chat/room_members_mobile_test.dart
-          # 5 test cases (~29 min with the APK build)
-          - shard: shard_2_chat_list
-            targets: >-
-              integration_test/tests/chat/chat_list_test.dart
-              integration_test/tests/setting/device_settings_test.dart
-          # 14 repeatable message test cases. transfer_ownership_test is
-          # intentionally excluded: it transfers the persistent fixture to a
-          # different owner.
-          - shard: shard_3_chat_messages
-            targets: >-
-              integration_test/tests/chat/chat_test.dart
-              integration_test/tests/chat/forward_message_test.dart
-              integration_test/tests/chat/forward_sticker_mobile_test.dart
-              integration_test/tests/chat/sending_message_test.dart
-              integration_test/tests/chat/message_context_menu_safe_area_patrol_test.dart
-              integration_test/tests/chat/custom_scheme_link_test.dart
-              integration_test/tests/chat/message_reactions_mobile_test.dart
-              integration_test/tests/chat/chat_screen_mobile_test.dart
-          # 22 stateful chat flows (thread_mobile_test runs 5 cases, thread_prefs_mobile_test 4, chat_media_download_mobile_test 4, activity_mobile_test 3, room_details_mobile_test 3, thread_pins_mobile_test 2), isolated from the message scenarios above.
-          - shard: shard_4_chat_flows
-            targets: >-
-              integration_test/tests/chat/chat_dm_leave_test.dart
-              integration_test/tests/chat/chat_image_retry_test.dart
-              integration_test/tests/chat/chat_group_open_profile_test.dart
-              integration_test/tests/chat/create_new_group_chat_test.dart
-              integration_test/tests/chat/create_direct_chat_with_unsupported_matrix_user_test.dart
-              integration_test/tests/chat/search_external_mxid_test.dart
-              integration_test/tests/chat/link_preview_mobile_test.dart
-              integration_test/tests/chat/create_space_test.dart
-              integration_test/tests/chat/thread_mobile_test.dart
-              integration_test/tests/chat/thread_prefs_mobile_test.dart
-              integration_test/tests/chat/activity_mobile_test.dart
-              integration_test/tests/chat/thread_pins_mobile_test.dart
-              integration_test/tests/chat/chat_media_download_mobile_test.dart
-              integration_test/tests/chat/room_details_mobile_test.dart
-          # 18 test cases (~30 min, build included).
-          - shard: shard_5_misc
-            targets: >-
-              integration_test/tests/contact/contact_test.dart
-              integration_test/tests/login/login_with_password_test.dart
-              integration_test/tests/login/multiple_accounts_test.dart
-              integration_test/tests/setting/language_test.dart
-              integration_test/tests/setting/settings_contacts_visibility_test.dart
-              integration_test/tests/setting/manage_folder_test.dart
-              integration_test/tests/setting/settings_recovery_key_test.dart
-              integration_test/tests/app_grid/app_grid_mobile_test.dart
-              integration_test/tests/setting/settings_profile_test.dart
-              integration_test/tests/setting/settings_profile_capabilities_test.dart
-              integration_test/tests/setting/settings_profile_save_mobile_test.dart
-              integration_test/tests/setting/settings_chat_test.dart
-
+        - shard: shard_1_chat_group
+          targets: integration_test/tests/chat/chat_group_test.dart integration_test/tests/chat/room_members_mobile_test.dart
     steps:
-      - uses: actions/checkout@v4.4.0
-        with:
-          persist-credentials: false
+    - name: TMP probe
+      run: echo "job setup resolved the actions of this workflow"
+    - if: false
+      uses: actions/checkout@v4.4.0
+      with:
+        persist-credentials: false
+    - if: false
+      name: Free up disk space
+      run: 'echo "Disk space before cleanup:"
 
-      # Patrol builds a universal APK and compiles the Rust FFI targets. The
-      # standard runner only has ~14 GB, so remove toolchains this job never
-      # uses before restoring Flutter and Gradle dependencies.
-      - name: Free up disk space
-        run: |
-          echo "Disk space before cleanup:"
-          df -h
-          sudo rm -rf /usr/share/dotnet
-          sudo rm -rf /opt/ghc
-          sudo rm -rf /opt/hostedtoolcache/CodeQL
-          sudo rm -rf "$AGENT_TOOLSDIRECTORY"
-          sudo docker image prune --all --force
-          sudo apt-get clean
-          echo "Disk space after cleanup:"
-          df -h
+        df -h
 
-      - name: Set up Java
-        uses: actions/setup-java@v4.9.1
-        with:
-          java-version: ${{ env.JAVA_VERSION }}
-          distribution: "temurin"
+        sudo rm -rf /usr/share/dotnet
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2.23.0
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: "stable"
-          cache: true
+        sudo rm -rf /opt/ghc
 
-      - name: Add Android SDK tools to PATH
-        run: echo "${{ env.ANDROID_SDK_ROOT }}/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+        sudo rm -rf /opt/hostedtoolcache/CodeQL
 
-      - name: Accept Android SDK licenses
-        run: |
-          yes | sdkmanager --licenses || echo "Warning: License acceptance failed"
+        sudo rm -rf "$AGENT_TOOLSDIRECTORY"
 
-      - name: Cache Gradle dependencies
-        uses: actions/cache@v4.3.0
-        with:
-          path: |
-            ~/.gradle/caches/modules-2
-            ~/.gradle/wrapper/dists
-            !~/.gradle/caches/modules-2/*.lock
-          key: gradle-debug-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('android/**/*.gradle', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
-          restore-keys: gradle-debug-${{ runner.os }}-${{ runner.arch }}-
+        sudo docker image prune --all --force
 
-      # Not on the runner image: Gradle installs them during the build.
-      - name: Cache Android SDK packages installed by Gradle
-        uses: actions/cache@v4.3.0
-        with:
-          path: |
-            ${{ env.ANDROID_SDK_ROOT }}/platforms/android-31
-            ${{ env.ANDROID_SDK_ROOT }}/platforms/android-33
-            ${{ env.ANDROID_SDK_ROOT }}/cmake/3.22.1
-          key: android-sdk-${{ runner.os }}-${{ runner.arch }}-platforms-31-33-cmake-3.22.1
+        sudo apt-get clean
 
-      - name: Setup Rust
-        # rustup is preinstalled on the GitHub runner images, no installer script to fetch.
-        run: |
-          rustup toolchain install stable --profile minimal --no-self-update
-          rustup default stable
-          echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
+        echo "Disk space after cleanup:"
 
-      - name: Install Rust targets for Android
-        run: |
-          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+        df -h
 
-      - uses: webfactory/ssh-agent@v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.SSH_KEY }}
+        '
+    - if: false
+      name: Set up Java
+      uses: actions/setup-java@v4.9.1
+      with:
+        java-version: ${{ env.JAVA_VERSION }}
+        distribution: temurin
+    - if: false
+      name: Set up Flutter
+      uses: subosito/flutter-action@v2.23.0
+      with:
+        flutter-version: ${{ env.FLUTTER_VERSION }}
+        channel: stable
+        cache: true
+    - if: false
+      name: Add Android SDK tools to PATH
+      run: echo "${{ env.ANDROID_SDK_ROOT }}/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+    - if: false
+      name: Accept Android SDK licenses
+      run: 'yes | sdkmanager --licenses || echo "Warning: License acceptance failed"
 
-      - name: Setup project
-        run: |
-          flutter pub get
-          flutter pub run build_runner build --delete-conflicting-outputs
-          dart pub global activate patrol_cli 4.7.0
+        '
+    - if: false
+      name: Cache Gradle dependencies
+      uses: actions/cache@v4.3.0
+      with:
+        path: '~/.gradle/caches/modules-2
 
-      - name: Start Synapse (Docker)
-        run: ./scripts/integration-server-synapse.sh
+          ~/.gradle/wrapper/dists
 
-      - name: Provision fixtures for the emulator
-        run: |
-          SYNAPSE_URL=http://127.0.0.1 SYNAPSE_SERVER_NAME=localhost \
-            ./scripts/integration-test-provision-synapse.sh > .env.local
-          # The emulator reaches the runner's loopback through the 10.0.2.2
-          # alias, so rewrite the connection URLs while keeping the Matrix
-          # server name (user IDs stay @user:localhost).
-          sed -E 's#^(MATRIX_URL|SERVER_URL)=http://(127\.0\.0\.1|localhost)#\1=http://10.0.2.2#' \
-            .env.local > .env.cicd
-          # The provision script emits TEST_USERNAME/TEST_PASSWORD (to dodge
-          # zsh's read-only USERNAME); the suite reads USERNAME/PASSWORD.
-          sed -i -E 's/^TEST_USERNAME=/USERNAME=/; s/^TEST_PASSWORD=/PASSWORD=/' .env.cicd
-          # Defines the suite reads that the provision script does not emit.
-          # Fail loudly if provisioning did not emit MemberMatrixID: an empty
-          # value would otherwise make CreateDmWithExistingUserScenario search
-          # for an empty account and fail with a confusing assertion.
-          member_matrix_id=$(grep '^MemberMatrixID=' .env.cicd | cut -d= -f2-)
-          if [[ -z "$member_matrix_id" ]]; then
-            echo "::error::MemberMatrixID is missing from .env.cicd (fixture provisioning failed)"
-            exit 1
-          fi
-          echo "User2MaxtrixAddress=$member_matrix_id" >> .env.cicd
-          echo "GroupTest=$(grep '^SearchByTitle=' .env.cicd | cut -d= -f2-)" >> .env.cicd
-          echo "TestUserServer=localhost" >> .env.cicd
-          echo "TestNonExistentUserServer=nonexistent.invalid" >> .env.cicd
-          # Tests needing the staging TOM backend or real hardware are
-          # reported as skipped against this local harness (see TestBase.runPatrolTest).
-          echo "LOCAL_HARNESS=true" >> .env.cicd
-          cut -d= -f1 .env.cicd
+          !~/.gradle/caches/modules-2/*.lock
 
-      - name: Start the capabilities-disabled Synapse
-        # Only one test needs it, and that test fails on the missing defines.
-        continue-on-error: true
-        run: ./scripts/ci/capabilities-disabled-synapse.sh start .env.cicd
+          '
+        key: gradle-debug-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('android/**/*.gradle', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
+        restore-keys: gradle-debug-${{ runner.os }}-${{ runner.arch }}-
+    - if: false
+      name: Cache Android SDK packages installed by Gradle
+      uses: actions/cache@v4.3.0
+      with:
+        path: '${{ env.ANDROID_SDK_ROOT }}/platforms/android-31
 
-      - name: Enable KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
+          ${{ env.ANDROID_SDK_ROOT }}/platforms/android-33
 
-      - name: Run Patrol shard on x86_64 emulator
-        uses: reactivecircus/android-emulator-runner@v2.38.0
-        with:
-          # The API 34 image kills the next test process 1 s after `pm clear`; Android 15 fixed it.
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -memory 4096 -no-snapshot
-          script: |
-            bash scripts/ci/run-patrol-emulator.sh ${{ matrix.targets }}
+          ${{ env.ANDROID_SDK_ROOT }}/cmake/3.22.1
 
-      - name: Upload Patrol diagnostics
-        if: failure()
-        uses: actions/upload-artifact@v4.6.2
-        with:
-          name: patrol-diagnostics-${{ matrix.shard }}-${{ github.run_attempt }}
-          path: patrol-diagnostics/
-          if-no-files-found: ignore
-          retention-days: 7
+          '
+        key: android-sdk-${{ runner.os }}-${{ runner.arch }}-platforms-31-33-cmake-3.22.1
+    - name: Setup Rust
+      run: 'rustup toolchain install stable --profile minimal --no-self-update
 
-      - name: Tear down Synapse
-        if: always()
-        run: docker rm -f synapse || true
+        rustup default stable
 
-      - name: Tear down the capabilities-disabled Synapse
-        if: always()
-        run: ./scripts/ci/capabilities-disabled-synapse.sh stop
+        echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
 
-  # ────────────────────────────────────────────────────────────────────────────
-  # Job 2 – Build perf APK once, upload as artifact
-  # ────────────────────────────────────────────────────────────────────────────
+        '
+    - name: Install Rust targets for Android
+      run: 'rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+
+        '
+    - if: false
+      uses: webfactory/ssh-agent@v0.9.0
+      with:
+        ssh-private-key: ${{ secrets.SSH_KEY }}
+    - if: false
+      name: Setup project
+      run: 'flutter pub get
+
+        flutter pub run build_runner build --delete-conflicting-outputs
+
+        dart pub global activate patrol_cli 4.7.0
+
+        '
+    - if: false
+      name: Start Synapse (Docker)
+      run: ./scripts/integration-server-synapse.sh
+    - if: false
+      name: Provision fixtures for the emulator
+      run: "SYNAPSE_URL=http://127.0.0.1 SYNAPSE_SERVER_NAME=localhost \\\n  ./scripts/integration-test-provision-synapse.sh > .env.local\n# The emulator reaches the runner's loopback through the 10.0.2.2\n# alias, so rewrite the connection URLs while keeping the Matrix\n# server name (user IDs stay @user:localhost).\nsed -E 's#^(MATRIX_URL|SERVER_URL)=http://(127\\.0\\.0\\.1|localhost)#\\1=http://10.0.2.2#' \\\n  .env.local > .env.cicd\n# The provision script emits TEST_USERNAME/TEST_PASSWORD (to dodge\n# zsh's read-only USERNAME); the suite reads USERNAME/PASSWORD.\nsed -i -E 's/^TEST_USERNAME=/USERNAME=/; s/^TEST_PASSWORD=/PASSWORD=/' .env.cicd\n# Defines the suite reads that the provision script does not emit.\n# Fail loudly if provisioning did not emit MemberMatrixID: an empty\n# value would otherwise make CreateDmWithExistingUserScenario search\n# for an empty account and fail with a confusing assertion.\nmember_matrix_id=$(grep '^MemberMatrixID=' .env.cicd | cut -d= -f2-)\nif [[ -z\
+        \ \"$member_matrix_id\" ]]; then\n  echo \"::error::MemberMatrixID is missing from .env.cicd (fixture provisioning failed)\"\n  exit 1\nfi\necho \"User2MaxtrixAddress=$member_matrix_id\" >> .env.cicd\necho \"GroupTest=$(grep '^SearchByTitle=' .env.cicd | cut -d= -f2-)\" >> .env.cicd\necho \"TestUserServer=localhost\" >> .env.cicd\necho \"TestNonExistentUserServer=nonexistent.invalid\" >> .env.cicd\n# Tests needing the staging TOM backend or real hardware are\n# reported as skipped against this local harness (see TestBase.runPatrolTest).\necho \"LOCAL_HARNESS=true\" >> .env.cicd\ncut -d= -f1 .env.cicd\n"
+    - if: false
+      name: Start the capabilities-disabled Synapse
+      continue-on-error: true
+      run: ./scripts/ci/capabilities-disabled-synapse.sh start .env.cicd
+    - if: false
+      name: Enable KVM
+      run: 'echo ''KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"'' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+
+        sudo udevadm control --reload-rules
+
+        sudo udevadm trigger --name-match=kvm
+
+        '
+    - if: false
+      name: Run Patrol shard on x86_64 emulator
+      uses: reactivecircus/android-emulator-runner@v2.38.0
+      with:
+        api-level: 35
+        target: google_apis
+        arch: x86_64
+        profile: pixel_6
+        disable-animations: true
+        emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -memory 4096 -no-snapshot
+        script: 'bash scripts/ci/run-patrol-emulator.sh ${{ matrix.targets }}
+
+          '
+    - if: false
+      name: Upload Patrol diagnostics
+      uses: actions/upload-artifact@v4.6.2
+      with:
+        name: patrol-diagnostics-${{ matrix.shard }}-${{ github.run_attempt }}
+        path: patrol-diagnostics/
+        if-no-files-found: ignore
+        retention-days: 7
+    - if: false
+      name: Tear down Synapse
+      run: docker rm -f synapse || true
+    - if: false
+      name: Tear down the capabilities-disabled Synapse
+      run: ./scripts/ci/capabilities-disabled-synapse.sh stop
   perf_build:
     name: Build Perf APK
-    if: ${{ github.event_name == 'schedule' || inputs.run_perf == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
-
     defaults:
       run:
         shell: bash
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4.4.0
-        with:
-          persist-credentials: false
+    - name: TMP probe
+      run: echo "job setup resolved the actions of this workflow"
+    - if: false
+      name: Checkout repository
+      uses: actions/checkout@v4.4.0
+      with:
+        persist-credentials: false
+    - if: false
+      name: Free up disk space
+      run: 'echo "Disk space before cleanup:"
 
-      - name: Free up disk space
-        run: |
-          echo "Disk space before cleanup:"
-          df -h
-          sudo rm -rf /usr/share/dotnet
-          sudo rm -rf /opt/ghc
-          sudo rm -rf /opt/hostedtoolcache/CodeQL
-          sudo rm -rf "$AGENT_TOOLSDIRECTORY"
-          sudo docker image prune --all --force
-          sudo apt-get clean
-          echo "Disk space after cleanup:"
-          df -h
+        df -h
 
-      - name: Set up Java
-        uses: actions/setup-java@v4.9.1
-        with:
-          java-version: ${{ env.JAVA_VERSION }}
-          distribution: "temurin"
+        sudo rm -rf /usr/share/dotnet
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2.23.0
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: "stable"
-          cache: true
+        sudo rm -rf /opt/ghc
 
-      - name: Add Android SDK tools to PATH
-        run: echo "${{ env.ANDROID_SDK_ROOT }}/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+        sudo rm -rf /opt/hostedtoolcache/CodeQL
 
-      - name: Accept Android SDK licenses
-        run: |
-          yes | sdkmanager --licenses || echo "Warning: License acceptance failed"
+        sudo rm -rf "$AGENT_TOOLSDIRECTORY"
 
-      - name: Cache Gradle dependencies
-        uses: actions/cache@v4.3.0
-        with:
-          path: |
-            ~/.gradle/caches/modules-2
-            ~/.gradle/wrapper/dists
-            !~/.gradle/caches/modules-2/*.lock
-          key: gradle-profile-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('android/**/*.gradle', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
-          restore-keys: gradle-profile-${{ runner.os }}-${{ runner.arch }}-
+        sudo docker image prune --all --force
 
-      # Not on the runner image: Gradle installs them during the build.
-      - name: Cache Android SDK packages installed by Gradle
-        uses: actions/cache@v4.3.0
-        with:
-          path: |
-            ${{ env.ANDROID_SDK_ROOT }}/platforms/android-31
-            ${{ env.ANDROID_SDK_ROOT }}/platforms/android-33
-            ${{ env.ANDROID_SDK_ROOT }}/cmake/3.22.1
-          key: android-sdk-${{ runner.os }}-${{ runner.arch }}-platforms-31-33-cmake-3.22.1
+        sudo apt-get clean
 
-      - name: Setup Rust
-        # rustup is preinstalled on the GitHub runner images, no installer script to fetch.
-        run: |
-          rustup toolchain install stable --profile minimal --no-self-update
-          rustup default stable
-          echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
+        echo "Disk space after cleanup:"
 
-      - name: Install Rust targets for Android
-        run: |
-          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+        df -h
 
-      - uses: webfactory/ssh-agent@v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.SSH_KEY }}
+        '
+    - if: false
+      name: Set up Java
+      uses: actions/setup-java@v4.9.1
+      with:
+        java-version: ${{ env.JAVA_VERSION }}
+        distribution: temurin
+    - if: false
+      name: Set up Flutter
+      uses: subosito/flutter-action@v2.23.0
+      with:
+        flutter-version: ${{ env.FLUTTER_VERSION }}
+        channel: stable
+        cache: true
+    - if: false
+      name: Add Android SDK tools to PATH
+      run: echo "${{ env.ANDROID_SDK_ROOT }}/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+    - if: false
+      name: Accept Android SDK licenses
+      run: 'yes | sdkmanager --licenses || echo "Warning: License acceptance failed"
 
-      - name: Setup project
-        run: flutter pub get && flutter pub run build_runner build --delete-conflicting-outputs
+        '
+    - if: false
+      name: Cache Gradle dependencies
+      uses: actions/cache@v4.3.0
+      with:
+        path: '~/.gradle/caches/modules-2
 
-      - name: Build perf test APK
-        env:
-          INTEGRATION_TEST_ENV_BASE64: ${{ secrets.INTEGRATION_TEST_ENV_BASE64 }}
-          ORG_GRADLE_PROJECT_patrolTestBuildType: profile
-        run: |
-          dart pub global activate patrol_cli 4.7.0
-          flutter build apk --config-only
+          ~/.gradle/wrapper/dists
 
-          # The secret may hold either base64-encoded content or the raw env
-          # file. Try base64 first (CR/LF/spaces stripped); if that yields
-          # env-like `KEY=...` lines use it, otherwise fall back to the raw
-          # secret value.
-          if printf '%s' "$INTEGRATION_TEST_ENV_BASE64" | tr -d '\r\n ' | base64 -d 2>/dev/null | grep -q '='; then
-            printf '%s' "$INTEGRATION_TEST_ENV_BASE64" | tr -d '\r\n ' | base64 -d > .env.cicd
-          else
-            printf '%s\n' "$INTEGRATION_TEST_ENV_BASE64" > .env.cicd
-          fi
-          if ! grep -q '=' .env.cicd; then
-            echo "::error::INTEGRATION_TEST_ENV_BASE64 is neither valid base64 nor a raw env file."
-            exit 1
-          fi
-          trap 'rm -f .env.cicd' EXIT
+          !~/.gradle/caches/modules-2/*.lock
 
-          patrol build android \
-            -v \
-            --profile \
-            --no-label \
-            --dart-define-from-file .env.cicd \
-            --target integration_test/tests/chat/perf_test.dart
+          '
+        key: gradle-profile-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('android/**/*.gradle', 'android/gradle.properties', 'android/gradle/wrapper/gradle-wrapper.properties', 'pubspec.lock') }}
+        restore-keys: gradle-profile-${{ runner.os }}-${{ runner.arch }}-
+    - if: false
+      name: Cache Android SDK packages installed by Gradle
+      uses: actions/cache@v4.3.0
+      with:
+        path: '${{ env.ANDROID_SDK_ROOT }}/platforms/android-31
 
-      - name: Upload APKs
-        uses: actions/upload-artifact@v4.6.2
-        with:
-          name: perf-apks-${{ github.run_id }}
-          retention-days: 1
-          path: |
-            build/app/outputs/apk/profile/app-profile.apk
-            build/app/outputs/apk/androidTest/profile/app-profile-androidTest.apk
+          ${{ env.ANDROID_SDK_ROOT }}/platforms/android-33
 
-  # ────────────────────────────────────────────────────────────────────────────
-  # Job 3 – All performance metrics: 3 sequential runs on physical hardware.
-  # Virtual-device performance is not representative. Serial execution also
-  # prevents concurrent Matrix logins with the shared CI account.
-  # ────────────────────────────────────────────────────────────────────────────
+          ${{ env.ANDROID_SDK_ROOT }}/cmake/3.22.1
+
+          '
+        key: android-sdk-${{ runner.os }}-${{ runner.arch }}-platforms-31-33-cmake-3.22.1
+    - name: Setup Rust
+      run: 'rustup toolchain install stable --profile minimal --no-self-update
+
+        rustup default stable
+
+        echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
+
+        '
+    - name: Install Rust targets for Android
+      run: 'rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+
+        '
+    - if: false
+      uses: webfactory/ssh-agent@v0.9.0
+      with:
+        ssh-private-key: ${{ secrets.SSH_KEY }}
+    - if: false
+      name: Setup project
+      run: flutter pub get && flutter pub run build_runner build --delete-conflicting-outputs
+    - if: false
+      name: Build perf test APK
+      env:
+        INTEGRATION_TEST_ENV_BASE64: ${{ secrets.INTEGRATION_TEST_ENV_BASE64 }}
+        ORG_GRADLE_PROJECT_patrolTestBuildType: profile
+      run: "dart pub global activate patrol_cli 4.7.0\nflutter build apk --config-only\n\n# The secret may hold either base64-encoded content or the raw env\n# file. Try base64 first (CR/LF/spaces stripped); if that yields\n# env-like `KEY=...` lines use it, otherwise fall back to the raw\n# secret value.\nif printf '%s' \"$INTEGRATION_TEST_ENV_BASE64\" | tr -d '\\r\\n ' | base64 -d 2>/dev/null | grep -q '='; then\n  printf '%s' \"$INTEGRATION_TEST_ENV_BASE64\" | tr -d '\\r\\n ' | base64 -d > .env.cicd\nelse\n  printf '%s\\n' \"$INTEGRATION_TEST_ENV_BASE64\" > .env.cicd\nfi\nif ! grep -q '=' .env.cicd; then\n  echo \"::error::INTEGRATION_TEST_ENV_BASE64 is neither valid base64 nor a raw env file.\"\n  exit 1\nfi\ntrap 'rm -f .env.cicd' EXIT\n\npatrol build android \\\n  -v \\\n  --profile \\\n  --no-label \\\n  --dart-define-from-file .env.cicd \\\n  --target integration_test/tests/chat/perf_test.dart\n"
+    - if: false
+      name: Upload APKs
+      uses: actions/upload-artifact@v4.6.2
+      with:
+        name: perf-apks-${{ github.run_id }}
+        retention-days: 1
+        path: 'build/app/outputs/apk/profile/app-profile.apk
+
+          build/app/outputs/apk/androidTest/profile/app-profile-androidTest.apk
+
+          '
+    timeout-minutes: 15
   perf_run_physical:
     name: Perf Physical Run ${{ matrix.run }}/3
-    if: >-
-      ${{
-        always() && needs.perf_build.result == 'success' &&
-        (github.event_name == 'schedule' || inputs.run_perf == 'true')
-      }}
-    needs: [perf_build, integration_test]
     runs-on: ubuntu-latest
-    concurrency:
-      group: matrix-ci-shared-account
-      queue: max
-      cancel-in-progress: false
     permissions:
       id-token: write
       contents: read
     env:
-      FTL_RESULTS_BUCKET: "${{ secrets.GOOGLE_CLOUD_PROJECT_ID }}_test_results"
-
+      FTL_RESULTS_BUCKET: ${{ secrets.GOOGLE_CLOUD_PROJECT_ID }}_test_results
     strategy:
       fail-fast: false
       max-parallel: 1
       matrix:
-        run: [1, 2, 3]
-
+        run:
+        - 1
+        - 2
+        - 3
     defaults:
       run:
         shell: bash
-
     steps:
-      - name: Validate FTL bucket name
-        run: |
-          if [[ "$FTL_RESULTS_BUCKET" == _* ]]; then
-            echo "ERROR: FTL_RESULTS_BUCKET='$FTL_RESULTS_BUCKET' — GOOGLE_CLOUD_PROJECT_ID secret is missing or empty."
-            exit 1
-          fi
-
-      - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2.1.13
-        with:
-          project_id: ${{ secrets.GOOGLE_CLOUD_PROJECT_ID }}
-          workload_identity_provider: ${{ secrets.GOOGLE_CLOUD_WORKLOAD_IDENTITY_PROVIDER_ID }}
-          service_account: ${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT }}
-
-      - name: Download APKs
-        uses: actions/download-artifact@v4.3.0
-        with:
-          name: perf-apks-${{ github.run_id }}
-          path: apks/
-
-      # upload-artifact@v4 strips the APK paths to their least common ancestor.
-      - name: Run perf test on physical device
-        run: |
-          PERF_RUN_ID="perf-physical-${{ github.run_id }}-run${{ matrix.run }}"
-          # Export before FTL so logcat download still works if the test fails.
-          echo "PERF_RUN_ID=$PERF_RUN_ID" >> "$GITHUB_ENV"
-
-          gcloud firebase test android run \
-            --type instrumentation \
-            --app apks/profile/app-profile.apk \
-            --test apks/androidTest/profile/app-profile-androidTest.apk \
-            --device model=oriole,version=33 \
-            --timeout 30m \
-            --use-orchestrator \
-            --environment-variables clearPackageData=true \
-            --results-bucket "$FTL_RESULTS_BUCKET" \
-            --results-dir "$PERF_RUN_ID"
-
-      # gcloud storage (not gsutil): gsutil often ignores WIF/ADC and hits 401 Anonymous.
-      - name: Download logcat from GCS
-        if: always() && env.PERF_RUN_ID != ''
-        run: |
-          GCS_PATH="gs://$FTL_RESULTS_BUCKET/$PERF_RUN_ID"
-          mkdir -p ./perf_gcs_results
-          gcloud storage cp -r "${GCS_PATH}/*" ./perf_gcs_results/ \
-            || { echo "ERROR: gcloud storage failed to download results from $GCS_PATH"; exit 1; }
-          find ./perf_gcs_results -name "logcat" -exec cat {} + > perf_logcat.txt \
-            || { echo "ERROR: no logcat file found in GCS results"; exit 1; }
-          if [ ! -s perf_logcat.txt ]; then
-            echo "ERROR: logcat is empty"; exit 1
-          fi
-
-      - name: Upload physical run logcat
-        if: always()
-        uses: actions/upload-artifact@v4.6.2
-        with:
-          name: perf-physical-logcat-${{ github.run_id }}-run${{ matrix.run }}
-          retention-days: 7
-          path: perf_logcat.txt
-
-  # ────────────────────────────────────────────────────────────────────────────
-  # Job 4 – Compute a median across the 3 physical runs
-  # ────────────────────────────────────────────────────────────────────────────
+    - name: TMP probe
+      run: echo "job setup resolved the actions of this workflow"
+    - if: false
+      name: Validate FTL bucket name
+      run: "if [[ \"$FTL_RESULTS_BUCKET\" == _* ]]; then\n  echo \"ERROR: FTL_RESULTS_BUCKET='$FTL_RESULTS_BUCKET' \u2014 GOOGLE_CLOUD_PROJECT_ID secret is missing or empty.\"\n  exit 1\nfi\n"
+    - if: false
+      name: Authenticate to Google Cloud
+      uses: google-github-actions/auth@v2.1.13
+      with:
+        project_id: ${{ secrets.GOOGLE_CLOUD_PROJECT_ID }}
+        workload_identity_provider: ${{ secrets.GOOGLE_CLOUD_WORKLOAD_IDENTITY_PROVIDER_ID }}
+        service_account: ${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT }}
+    - if: false
+      name: Download APKs
+      uses: actions/download-artifact@v4.3.0
+      with:
+        name: perf-apks-${{ github.run_id }}
+        path: apks/
+    - if: false
+      name: Run perf test on physical device
+      run: "PERF_RUN_ID=\"perf-physical-${{ github.run_id }}-run${{ matrix.run }}\"\n# Export before FTL so logcat download still works if the test fails.\necho \"PERF_RUN_ID=$PERF_RUN_ID\" >> \"$GITHUB_ENV\"\n\ngcloud firebase test android run \\\n  --type instrumentation \\\n  --app apks/profile/app-profile.apk \\\n  --test apks/androidTest/profile/app-profile-androidTest.apk \\\n  --device model=oriole,version=33 \\\n  --timeout 30m \\\n  --use-orchestrator \\\n  --environment-variables clearPackageData=true \\\n  --results-bucket \"$FTL_RESULTS_BUCKET\" \\\n  --results-dir \"$PERF_RUN_ID\"\n"
+    - if: false
+      name: Download logcat from GCS
+      run: "GCS_PATH=\"gs://$FTL_RESULTS_BUCKET/$PERF_RUN_ID\"\nmkdir -p ./perf_gcs_results\ngcloud storage cp -r \"${GCS_PATH}/*\" ./perf_gcs_results/ \\\n  || { echo \"ERROR: gcloud storage failed to download results from $GCS_PATH\"; exit 1; }\nfind ./perf_gcs_results -name \"logcat\" -exec cat {} + > perf_logcat.txt \\\n  || { echo \"ERROR: no logcat file found in GCS results\"; exit 1; }\nif [ ! -s perf_logcat.txt ]; then\n  echo \"ERROR: logcat is empty\"; exit 1\nfi\n"
+    - if: false
+      name: Upload physical run logcat
+      uses: actions/upload-artifact@v4.6.2
+      with:
+        name: perf-physical-logcat-${{ github.run_id }}-run${{ matrix.run }}
+        retention-days: 7
+        path: perf_logcat.txt
+    timeout-minutes: 15
   perf_median:
     name: Compute Perf Median
-    if: >-
-      ${{
-        always() &&
-        needs.perf_run_physical.result != 'skipped' &&
-        needs.perf_run_physical.result != 'cancelled' &&
-        (github.event_name == 'schedule' || inputs.run_perf == 'true')
-      }}
-    needs: perf_run_physical
     runs-on: ubuntu-latest
     permissions:
       contents: read
-
     defaults:
       run:
         shell: bash
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4.4.0
-        with:
-          persist-credentials: false
-
-      - name: Download physical run logcats
-        uses: actions/download-artifact@v4.3.0
-        with:
-          pattern: perf-physical-logcat-${{ github.run_id }}-run*
-          path: perf_logcats/physical/
-          merge-multiple: false
-
-      - name: Compute physical median
-        run: |
-          mapfile -t LOGCAT_FILES < <(find perf_logcats/physical/ -name "perf_logcat.txt" | sort)
-          echo "Physical logcat files: ${LOGCAT_FILES[*]}"
-
-          python3 scripts/perf/compute_median.py \
-            --expected-samples 3 \
-            --requirements scripts/perf/android_requirements.json \
-            "${LOGCAT_FILES[@]}" \
-            perf_median_physical.json
-
-          echo "=== Physical Median Results ==="
-          cat perf_median_physical.json
-
-      - name: Upload results
-        uses: actions/upload-artifact@v4.6.2
-        with:
-          name: perf-results-${{ github.run_id }}
-          retention-days: 90
-          path: perf_median_physical.json
-
-  # ────────────────────────────────────────────────────────────────────────────
-  # Job 5 – Append the successful nightly aggregate to the GitHub Pages history
-  # ────────────────────────────────────────────────────────────────────────────
+    - name: TMP probe
+      run: echo "job setup resolved the actions of this workflow"
+    - if: false
+      name: Checkout repository
+      uses: actions/checkout@v4.4.0
+      with:
+        persist-credentials: false
+    - if: false
+      name: Download physical run logcats
+      uses: actions/download-artifact@v4.3.0
+      with:
+        pattern: perf-physical-logcat-${{ github.run_id }}-run*
+        path: perf_logcats/physical/
+        merge-multiple: false
+    - if: false
+      name: Compute physical median
+      run: "mapfile -t LOGCAT_FILES < <(find perf_logcats/physical/ -name \"perf_logcat.txt\" | sort)\necho \"Physical logcat files: ${LOGCAT_FILES[*]}\"\n\npython3 scripts/perf/compute_median.py \\\n  --expected-samples 3 \\\n  --requirements scripts/perf/android_requirements.json \\\n  \"${LOGCAT_FILES[@]}\" \\\n  perf_median_physical.json\n\necho \"=== Physical Median Results ===\"\ncat perf_median_physical.json\n"
+    - if: false
+      name: Upload results
+      uses: actions/upload-artifact@v4.6.2
+      with:
+        name: perf-results-${{ github.run_id }}
+        retention-days: 90
+        path: perf_median_physical.json
+    timeout-minutes: 15
   publish_perf_history:
     name: Publish Perf History
-    if: >-
-      ${{
-        always() &&
-        needs.perf_median.result == 'success' &&
-        ((github.ref == 'refs/heads/main' &&
-          (github.event_name == 'schedule' ||
-            (github.event_name == 'workflow_dispatch' && inputs.publish_perf_history == true))) ||
-        (github.ref == 'refs/heads/feat/ftl-performance-pages' &&
-          github.event_name == 'workflow_dispatch' &&
-          inputs.publish_perf_history == true))
-      }}
-    needs: perf_median
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    concurrency:
-      group: gh-pages-writes
-      cancel-in-progress: false
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4.4.0
-        with:
-          persist-credentials: false
-
-      - name: Download consolidated performance results
-        uses: actions/download-artifact@v4.3.0
-        with:
-          name: perf-results-${{ github.run_id }}
-          path: perf-results/
-
-      - name: Checkout existing GitHub Pages history
-        uses: actions/checkout@v4.4.0
-        with:
-          persist-credentials: false
-          ref: gh-pages
-          path: existing-pages
-
-      - name: Configure publication destination
-        id: publication
-        run: |
-          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
-            echo "directory=performance" >> "$GITHUB_OUTPUT"
-            echo "url=https://linagora.github.io/twake-on-matrix/performance/" >> "$GITHUB_OUTPUT"
-          else
-            echo "directory=performance-previews/feat-ftl-performance-pages" >> "$GITHUB_OUTPUT"
-            echo "url=https://linagora.github.io/twake-on-matrix/performance-previews/feat-ftl-performance-pages/" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Build performance dashboard publication
-        env:
-          PERF_DASHBOARD_URL: ${{ steps.publication.outputs.url }}
-          PERF_HISTORY_DIRECTORY: existing-pages/${{ steps.publication.outputs.directory }}/data
-        run: |
-          set -euo pipefail
-          mkdir -p performance-site/data
-
-          if [ -d "$PERF_HISTORY_DIRECTORY" ]; then
-            cp -R "$PERF_HISTORY_DIRECTORY"/. performance-site/data/
-          fi
-          cp -R scripts/perf/dashboard/. performance-site/
-
-          python3 scripts/perf/version_dashboard_assets.py \
-            --index performance-site/index.html \
-            --version "$GITHUB_SHA"
-
-          python3 scripts/perf/update_history.py \
-            --memory perf-results/perf_median_physical.json \
-            --physical perf-results/perf_median_physical.json \
-            --benchmark-source physical \
-            --physical-runs 3 \
-            --data-directory performance-site/data \
-            --date "$(date -u +%F)" \
-            --generated-at "$(date -u +%FT%TZ)" \
-            --repository "$GITHUB_REPOSITORY" \
-            --sha "$GITHUB_SHA" \
-            --run-id "$GITHUB_RUN_ID" \
-            --flutter-version "$FLUTTER_VERSION" \
-            --summary-file performance-summary.md
-
-      - name: Deploy performance dashboard
-        uses: peaceiris/actions-gh-pages@v4.1.0
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: performance-site
-          keep_files: true
-          destination_dir: ${{ steps.publication.outputs.directory }}
-          commit_message: "Publish FTL performance history for ${{ github.sha }}"
-
-      - name: Summarize published performance point
-        run: cat performance-summary.md >> "$GITHUB_STEP_SUMMARY"
+    - name: TMP probe
+      run: echo "job setup resolved the actions of this workflow"
+    - if: false
+      name: Checkout repository
+      uses: actions/checkout@v4.4.0
+      with:
+        persist-credentials: false
+    - if: false
+      name: Download consolidated performance results
+      uses: actions/download-artifact@v4.3.0
+      with:
+        name: perf-results-${{ github.run_id }}
+        path: perf-results/
+    - if: false
+      name: Checkout existing GitHub Pages history
+      uses: actions/checkout@v4.4.0
+      with:
+        persist-credentials: false
+        ref: gh-pages
+        path: existing-pages
+    - if: false
+      name: Configure publication destination
+      id: publication
+      run: "if [ \"$GITHUB_REF\" = \"refs/heads/main\" ]; then\n  echo \"directory=performance\" >> \"$GITHUB_OUTPUT\"\n  echo \"url=https://linagora.github.io/twake-on-matrix/performance/\" >> \"$GITHUB_OUTPUT\"\nelse\n  echo \"directory=performance-previews/feat-ftl-performance-pages\" >> \"$GITHUB_OUTPUT\"\n  echo \"url=https://linagora.github.io/twake-on-matrix/performance-previews/feat-ftl-performance-pages/\" >> \"$GITHUB_OUTPUT\"\nfi\n"
+    - if: false
+      name: Build performance dashboard publication
+      env:
+        PERF_DASHBOARD_URL: ${{ steps.publication.outputs.url }}
+        PERF_HISTORY_DIRECTORY: existing-pages/${{ steps.publication.outputs.directory }}/data
+      run: "set -euo pipefail\nmkdir -p performance-site/data\n\nif [ -d \"$PERF_HISTORY_DIRECTORY\" ]; then\n  cp -R \"$PERF_HISTORY_DIRECTORY\"/. performance-site/data/\nfi\ncp -R scripts/perf/dashboard/. performance-site/\n\npython3 scripts/perf/version_dashboard_assets.py \\\n  --index performance-site/index.html \\\n  --version \"$GITHUB_SHA\"\n\npython3 scripts/perf/update_history.py \\\n  --memory perf-results/perf_median_physical.json \\\n  --physical perf-results/perf_median_physical.json \\\n  --benchmark-source physical \\\n  --physical-runs 3 \\\n  --data-directory performance-site/data \\\n  --date \"$(date -u +%F)\" \\\n  --generated-at \"$(date -u +%FT%TZ)\" \\\n  --repository \"$GITHUB_REPOSITORY\" \\\n  --sha \"$GITHUB_SHA\" \\\n  --run-id \"$GITHUB_RUN_ID\" \\\n  --flutter-version \"$FLUTTER_VERSION\" \\\n  --summary-file performance-summary.md\n"
+    - if: false
+      name: Deploy performance dashboard
+      uses: peaceiris/actions-gh-pages@v4.1.0
+      with:
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        publish_dir: performance-site
+        keep_files: true
+        destination_dir: ${{ steps.publication.outputs.directory }}
+        commit_message: Publish FTL performance history for ${{ github.sha }}
+    - if: false
+      name: Summarize published performance point
+      run: cat performance-summary.md >> "$GITHUB_STEP_SUMMARY"
+    timeout-minutes: 15
