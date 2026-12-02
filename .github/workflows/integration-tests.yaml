@@ -107,7 +107,11 @@ jobs:
           key: android-sdk-${{ runner.os }}-${{ runner.arch }}-platforms-31-33-cmake-3.22.1
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        # rustup is preinstalled on the GitHub runner images, no installer script to fetch.
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
 
       - name: Install Rust targets for Android
         run: |
@@ -344,7 +348,11 @@ jobs:
           key: android-sdk-${{ runner.os }}-${{ runner.arch }}-platforms-31-33-cmake-3.22.1
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        # rustup is preinstalled on the GitHub runner images, no installer script to fetch.
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
 
       - name: Install Rust targets for Android
         run: |
@@ -507,7 +515,11 @@ jobs:
           key: android-sdk-${{ runner.os }}-${{ runner.arch }}-platforms-31-33-cmake-3.22.1
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        # rustup is preinstalled on the GitHub runner images, no installer script to fetch.
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
 
       - name: Install Rust targets for Android
         run: |

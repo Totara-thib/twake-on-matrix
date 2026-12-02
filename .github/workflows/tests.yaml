@@ -55,7 +55,11 @@ jobs:
           cache-key: "flutter-:os:-:channel:-:version:-:arch:-:hash:-${{ hashFiles('**/pubspec.lock') }}"
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@stable
+        # rustup is preinstalled on the GitHub runner images, no installer script to fetch.
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+          echo "CARGO_INCREMENTAL=0" >> "$GITHUB_ENV"
 
       - uses: webfactory/ssh-agent@v0.9.0
         with:
