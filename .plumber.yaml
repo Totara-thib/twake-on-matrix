@@ -1,0 +1,29 @@
+# Settings for the workflow scan in .github/workflows/plumber.yaml.
+# Every Plumber check keeps its default, except the two entries below.
+extends: plumber:default
+
+github:
+  controls:
+    githubActionMustComeFromAuthorizedSources:
+      includePlumberDefaults: true
+      # The third-party actions the workflows use, all recorded in actions.lock.
+      trustedGithubActions:
+        # Installs Flutter in the build, test and release jobs.
+        - subosito/flutter-action
+        # Loads the SSH key in the same jobs.
+        - webfactory/ssh-agent
+        # Selects Xcode in the iOS and macOS jobs.
+        - maxim-lobanov/setup-xcode
+        # Runs the Android emulator of the integration tests.
+        - reactivecircus/android-emulator-runner
+        # Publishes the performance history to GitHub Pages.
+        - peaceiris/actions-gh-pages
+        # Creates the GitHub release.
+        - softprops/action-gh-release
+
+    # Plumber v0.7.24 added this check: tags must be protected by a ruleset.
+    # This repository has no tag ruleset, a setting only an admin can add, so
+    # the check is off here. Delete these lines once tags are protected.
+    # https://getplumber.io/docs/cli/issues/ISSUE-510
+    tagMustBeProtected:
+      enabled: false
