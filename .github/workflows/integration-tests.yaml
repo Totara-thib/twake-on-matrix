@@ -48,7 +48,7 @@ jobs:
         shell: bash
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
         with:
           persist-credentials: false
 
@@ -69,13 +69,13 @@ jobs:
           df -h
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v4.9.1
         with:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: "temurin"
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@v2.23.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: "stable"
@@ -89,7 +89,7 @@ jobs:
           yes | sdkmanager --licenses || echo "Warning: License acceptance failed"
 
       - name: Cache Gradle dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v4.3.0
         with:
           path: |
             ~/.gradle/caches/modules-2
@@ -100,7 +100,7 @@ jobs:
 
       # Not on the runner image: Gradle installs them during the build.
       - name: Cache Android SDK packages installed by Gradle
-        uses: actions/cache@v4
+        uses: actions/cache@v4.3.0
         with:
           path: |
             ${{ env.ANDROID_SDK_ROOT }}/platforms/android-31
@@ -174,7 +174,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Run Patrol on x86_64 emulator
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@v2.38.0
         env:
           # Pass the dispatch input through the environment instead of
           # interpolating it into the shell script: `${{ }}` substitution is
@@ -194,7 +194,7 @@ jobs:
 
       - name: Upload Patrol diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4.6.2
         with:
           name: patrol-diagnostics-${{ github.run_attempt }}
           path: patrol-diagnostics/
@@ -291,7 +291,7 @@ jobs:
               integration_test/tests/setting/settings_chat_test.dart
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4.4.0
         with:
           persist-credentials: false
 
@@ -312,13 +312,13 @@ jobs:
           df -h
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v4.9.1
         with:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: "temurin"
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@v2.23.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: "stable"
@@ -332,7 +332,7 @@ jobs:
           yes | sdkmanager --licenses || echo "Warning: License acceptance failed"
 
       - name: Cache Gradle dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v4.3.0
         with:
           path: |
             ~/.gradle/caches/modules-2
@@ -343,7 +343,7 @@ jobs:
 
       # Not on the runner image: Gradle installs them during the build.
       - name: Cache Android SDK packages installed by Gradle
-        uses: actions/cache@v4
+        uses: actions/cache@v4.3.0
         with:
           path: |
             ${{ env.ANDROID_SDK_ROOT }}/platforms/android-31
@@ -417,7 +417,7 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Run Patrol shard on x86_64 emulator
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@v2.38.0
         with:
           # The API 34 image kills the next test process 1 s after `pm clear`; Android 15 fixed it.
           api-level: 35
@@ -431,7 +431,7 @@ jobs:
 
       - name: Upload Patrol diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4.6.2
         with:
           name: patrol-diagnostics-${{ matrix.shard }}-${{ github.run_attempt }}
           path: patrol-diagnostics/
@@ -463,7 +463,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.4.0
         with:
           persist-credentials: false
 
@@ -481,13 +481,13 @@ jobs:
           df -h
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v4.9.1
         with:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: "temurin"
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@v2.23.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: "stable"
@@ -501,7 +501,7 @@ jobs:
           yes | sdkmanager --licenses || echo "Warning: License acceptance failed"
 
       - name: Cache Gradle dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v4.3.0
         with:
           path: |
             ~/.gradle/caches/modules-2
@@ -512,7 +512,7 @@ jobs:
 
       # Not on the runner image: Gradle installs them during the build.
       - name: Cache Android SDK packages installed by Gradle
-        uses: actions/cache@v4
+        uses: actions/cache@v4.3.0
         with:
           path: |
             ${{ env.ANDROID_SDK_ROOT }}/platforms/android-31
@@ -569,7 +569,7 @@ jobs:
             --target integration_test/tests/chat/perf_test.dart
 
       - name: Upload APKs
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4.6.2
         with:
           name: perf-apks-${{ github.run_id }}
           retention-days: 1
@@ -620,14 +620,14 @@ jobs:
           fi
 
       - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
+        uses: google-github-actions/auth@v2.1.13
         with:
           project_id: ${{ secrets.GOOGLE_CLOUD_PROJECT_ID }}
           workload_identity_provider: ${{ secrets.GOOGLE_CLOUD_WORKLOAD_IDENTITY_PROVIDER_ID }}
           service_account: ${{ secrets.GOOGLE_CLOUD_SERVICE_ACCOUNT }}
 
       - name: Download APKs
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v4.3.0
         with:
           name: perf-apks-${{ github.run_id }}
           path: apks/
@@ -666,7 +666,7 @@ jobs:
 
       - name: Upload physical run logcat
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4.6.2
         with:
           name: perf-physical-logcat-${{ github.run_id }}-run${{ matrix.run }}
           retention-days: 7
@@ -695,12 +695,12 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.4.0
         with:
           persist-credentials: false
 
       - name: Download physical run logcats
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v4.3.0
         with:
           pattern: perf-physical-logcat-${{ github.run_id }}-run*
           path: perf_logcats/physical/
@@ -721,7 +721,7 @@ jobs:
           cat perf_median_physical.json
 
       - name: Upload results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v4.6.2
         with:
           name: perf-results-${{ github.run_id }}
           retention-days: 90
@@ -753,18 +753,18 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.4.0
         with:
           persist-credentials: false
 
       - name: Download consolidated performance results
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v4.3.0
         with:
           name: perf-results-${{ github.run_id }}
           path: perf-results/
 
       - name: Checkout existing GitHub Pages history
-        uses: actions/checkout@v4
+        uses: actions/checkout@v4.4.0
         with:
           persist-credentials: false
           ref: gh-pages
@@ -813,7 +813,7 @@ jobs:
             --summary-file performance-summary.md
 
       - name: Deploy performance dashboard
-        uses: peaceiris/actions-gh-pages@v4
+        uses: peaceiris/actions-gh-pages@v4.1.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: performance-site
